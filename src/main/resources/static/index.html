@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8"/>
+    <title>Flight Agent · Debug Console</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --panel: #161922;
+            --panel2: #1d2230;
+            --border: #2a3142;
+            --fg: #e6e9ef;
+            --muted: #8b93a7;
+            --accent: #6ea8fe;
+            --user: #2b6cb0;
+            --agent: #2f6f4a;
+            --tool: #8a6d3b;
+            --warn: #b54848;
+            --ok: #2f6f4a;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            font: 13px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            height: 100vh;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        header .meta {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        header .spacer {
+            flex: 1;
+        }
+
+        header label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+        }
+
+        header button {
+            background: var(--panel2);
+            color: var(--fg);
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        header button:hover {
+            border-color: var(--accent);
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            min-height: 0;
+        }
+
+        #chat {
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .msg {
+            max-width: 88%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            word-break: break-word;
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: var(--user);
+            white-space: pre-wrap;
+        }
+
+        .msg.agent {
+            align-self: flex-start;
+            background: var(--panel2);
+            border: 1px solid var(--border);
+        }
+
+        .msg.system {
+            align-self: center;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .msg .label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .msg.agent .body {
+            line-height: 1.55;
+        }
+
+        .msg.agent .body > *:first-child {
+            margin-top: 0;
+        }
+
+        .msg.agent .body > *:last-child {
+            margin-bottom: 0;
+        }
+
+        .msg.agent .body p {
+            margin: 6px 0;
+            white-space: pre-wrap;
+        }
+
+        .msg.agent .body h1,
+        .msg.agent .body h2,
+        .msg.agent .body h3,
+        .msg.agent .body h4 {
+            margin: 10px 0 6px;
+            font-weight: 600;
+        }
+
+        .msg.agent .body ul,
+        .msg.agent .body ol {
+            margin: 6px 0;
+            padding-left: 22px;
+        }
+
+        .msg.agent .body li {
+            margin: 2px 0;
+        }
+
+        .msg.agent .body strong {
+            color: #fff;
+        }
+
+        .msg.agent .body code {
+            background: #0b0e15;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        }
+
+        .msg.agent .body pre {
+            background: #0b0e15;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 8px 10px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+
+        .msg.agent .body pre code {
+            background: transparent;
+            padding: 0;
+        }
+
+        .msg.agent .body table {
+            border-collapse: collapse;
+            margin: 8px 0;
+            width: 100%;
+            font-size: 12px;
+        }
+
+        .msg.agent .body th,
+        .msg.agent .body td {
+            border: 1px solid var(--border);
+            padding: 4px 8px;
+            text-align: left;
+        }
+
+        .msg.agent .body th {
+            background: #0b0e15;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .msg.agent .body tr:nth-child(even) td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .msg.agent .body blockquote {
+            margin: 6px 0;
+            padding: 4px 10px;
+            border-left: 3px solid var(--accent);
+            color: var(--muted);
+            background: rgba(110, 168, 254, 0.05);
+        }
+
+        .msg.agent .body hr {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 10px 0;
+        }
+
+        .msg.agent .body a {
+            color: var(--accent);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            margin-left: 6px;
+        }
+
+        .badge.warn {
+            background: var(--warn);
+        }
+
+        .badge.ok {
+            background: var(--ok);
+        }
+
+        aside {
+            border-left: 1px solid var(--border);
+            background: var(--panel);
+            overflow-y: auto;
+            padding: 12px;
+            font-size: 12px;
+        }
+
+        aside h2 {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0 0 8px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .tool-call {
+            background: var(--panel2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .tool-call .name {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .tool-call .id {
+            color: var(--muted);
+            font-size: 10px;
+            word-break: break-all;
+        }
+
+        .tool-call .state {
+            font-size: 10px;
+        }
+
+        .tool-call .state.success {
+            color: var(--ok);
+        }
+
+        .tool-call .state.error {
+            color: var(--warn);
+        }
+
+        .tool-call .state.pending {
+            color: var(--muted);
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            background: var(--panel);
+            padding: 10px 16px;
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        textarea {
+            flex: 1;
+            resize: none;
+            min-height: 38px;
+            max-height: 160px;
+            background: var(--panel2);
+            color: var(--fg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font: inherit;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #0b1220;
+            border: 0;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button.primary:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .quick {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 0 16px 8px;
+            background: var(--panel);
+        }
+
+        .quick button {
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 3px 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .quick button:hover {
+            color: var(--fg);
+            border-color: var(--accent);
+        }
+
+        .hitl-banner {
+            background: #4a3a1f;
+            border: 1px solid #b58a3a;
+            color: #f0d28a;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            align-self: stretch;
+        }
+
+        .hitl-banner .actions {
+            margin-top: 6px;
+            display: flex;
+            gap: 6px;
+        }
+
+        .hitl-banner button {
+            border: 1px solid #b58a3a;
+            background: transparent;
+            color: #f0d28a;
+            padding: 3px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .hitl-banner button.approve {
+            background: #2f6f4a;
+            border-color: #2f6f4a;
+            color: #fff;
+        }
+
+        .hitl-banner button.deny {
+            background: #b54848;
+            border-color: #b54848;
+            color: #fff;
+        }
+
+        .hitl-banner pre {
+            margin: 4px 0 0;
+            font-size: 11px;
+            color: #f0d28a;
+            opacity: .85;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+            transition: background .15s ease, box-shadow .15s ease;
+        }
+
+        .status.ok .dot {
+            background: #2ecc71;
+            box-shadow: 0 0 6px rgba(46, 204, 113, .7);
+        }
+
+        .status.busy .dot {
+            background: var(--accent);
+            box-shadow: 0 0 6px rgba(110, 168, 254, .6);
+            animation: pulse 1s infinite;
+        }
+
+        .status.error .dot {
+            background: #e74c3c;
+            box-shadow: 0 0 6px rgba(231, 76, 60, .7);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .35;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>✈ Flight Agent · Debug Console</h1>
+    <span class="meta status ok" id="status"><span class="dot"></span><span class="text">就绪</span></span>
+    <span class="spacer"></span>
+    <label><input type="checkbox" id="streamMode" checked/> SSE 流式</label>
+    <button id="clearBtn" title="只清空 UI，agent 上下文由后端持有">清空对话</button>
+</header>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+
+<main>
+    <div id="chat"></div>
+    <aside>
+        <h2>工具调用</h2>
+        <div id="tools">
+            <div style="color:var(--muted)">还没有工具调用</div>
+        </div>
+    </aside>
+</main>
+
+<div class="quick">
+    <button data-q="我想订 6 月 20 日北京到上海的机票，经济舱">订 6/20 京沪经济舱</button>
+    <button data-q="6/25 上海到深圳，商务舱，1 人">6/25 沪深商务</button>
+    <button data-q="查一下乘客张三的全部订单">查张三订单</button>
+    <button data-q="订单 ORD-XXXXXX 现在什么状态？">查订单状态</button>
+    <button data-q="yes, proceed">确认下单</button>
+</div>
+
+<footer>
+    <textarea id="input" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+    <button class="primary" id="sendBtn">发送</button>
+</footer>
+
+<script>
+    const chatEl = document.getElementById('chat');
+    const toolsEl = document.getElementById('tools');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const streamModeEl = document.getElementById('streamMode');
+    const statusEl = document.getElementById('status');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const tools = new Map();           // callId -> {name, state, el}
+    let currentAgentMsgEl = null;
+    let pending = false;
+
+    function setStatus(text, kind) {
+        // kind: 'ok' | 'busy' | 'error'，未指定时按文本推断
+        if (!kind) {
+            if (text === '就绪' || text === '完成') kind = 'ok';
+            else if (text === '错误') kind = 'error';
+            else kind = 'busy';
+        }
+        statusEl.classList.remove('ok', 'busy', 'error');
+        statusEl.classList.add(kind);
+        const textEl = statusEl.querySelector('.text');
+        if (textEl) textEl.textContent = text;
+        else statusEl.textContent = text;
+    }
+
+    // 规范化模型常见的"紧贴 markdown"——CommonMark 要求 #/-/>/数字后必须有空格，
+    // 但模型经常输出 `###📌标题` `-🕗早班` `-**粗体**` 这种没空格的形式。
+    // 另外 marked 的 emphasis flanking 规则在 CJK 边界不稳，需要补零宽空格。
+    const ZWSP = '​';
+    const CJK = '[\\u3000-\\u303F\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uFF00-\\uFFEF]';
+
+    function normalizeMd(text) {
+        if (!text) return text;
+        // 1) 在 CJK 字符与 **/*/__ 之间插入零宽空格，让 marked 把它当 emphasis 处理
+        let out = text
+            .replace(new RegExp('(' + CJK + ')(\\*\\*|__|\\*|_)', 'g'), '$1' + ZWSP + '$2')
+            .replace(new RegExp('(\\*\\*|__|\\*|_)(' + CJK + ')', 'g'), '$1' + ZWSP + '$2');
+
+        // 2) 行级修正
+        out = out
+            .split('\n')
+            .map(line => line
+                // ###标题 / ## 标题  → ### 标题
+                .replace(/^(\s*)(#{1,6})(?=\S)/, '$1$2 ')
+                // -文字 / *文字 / +文字 → - 文字（仅当紧跟非空白且不是另一个标记字符）
+                .replace(/^(\s*)([-*+])(?=[^\s\-*+])/, '$1$2 ')
+                // >引用
+                .replace(/^(\s*)(>)(?=\S)/, '$1$2 ')
+                // 1.列表项 → 1. 列表项
+                .replace(/^(\s*\d+[.)])(?=\S)/, '$1 ')
+                // 行首 1-3 个空格的缩进保留为 &nbsp;（HTML 默认会折叠）
+                .replace(/^( {1,3})(?=\S)/, (m, sp) => ' '.repeat(sp.length))
+            )
+            .join('\n');
+        return out;
+    }
+
+    function renderMarkdown(text) {
+        if (typeof marked === 'undefined') return null;
+        try {
+            const html = marked.parse(normalizeMd(text) || '', {breaks: true, gfm: true});
+            return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(html) : html;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function setBody(msg, text) {
+        msg.raw = text;
+        if (msg.role === 'agent') {
+            const html = renderMarkdown(text);
+            if (html != null) {
+                msg.body.innerHTML = html;
+                return;
+            }
+        }
+        msg.body.textContent = text;
+    }
+
+    function addMsg(role, text) {
+        const el = document.createElement('div');
+        el.className = 'msg ' + role;
+        if (role !== 'system') {
+            const label = document.createElement('div');
+            label.className = 'label';
+            label.textContent = role === 'user' ? '你' : 'Agent';
+            el.appendChild(label);
+        }
+        const body = document.createElement('div');
+        body.className = 'body';
+        el.appendChild(body);
+        chatEl.appendChild(el);
+        const msg = {el, body, role, raw: ''};
+        setBody(msg, text || '');
+        chatEl.scrollTop = chatEl.scrollHeight;
+        return msg;
+    }
+
+    function appendDelta(text) {
+        if (!currentAgentMsgEl) {
+            currentAgentMsgEl = addMsg('agent', '');
+        }
+        setBody(currentAgentMsgEl, (currentAgentMsgEl.raw || '') + text);
+        chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function showHitlBanner(toolCalls) {
+        const banner = document.createElement('div');
+        banner.className = 'hitl-banner';
+        const head = document.createElement('div');
+        head.textContent = '⏸ Agent 等待你确认下面的工具调用：';
+        banner.appendChild(head);
+
+        if (Array.isArray(toolCalls) && toolCalls.length) {
+            const pre = document.createElement('pre');
+            pre.textContent = toolCalls
+                .map(t => `• ${t.toolName}  args=${JSON.stringify(t.args ?? {})}`)
+                .join('\n');
+            banner.appendChild(pre);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        const ok = document.createElement('button');
+        ok.className = 'approve';
+        ok.textContent = '同意 (confirm)';
+        ok.addEventListener('click', () => sendConfirm(true, banner));
+        const no = document.createElement('button');
+        no.className = 'deny';
+        no.textContent = '拒绝 (deny)';
+        no.addEventListener('click', () => sendConfirm(false, banner));
+        actions.appendChild(ok);
+        actions.appendChild(no);
+        banner.appendChild(actions);
+
+        chatEl.appendChild(banner);
+        chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function appendBadge(role, text, kind) {
+        const target = role === 'agent' && currentAgentMsgEl ? currentAgentMsgEl.el : null;
+        if (!target) return;
+        const b = document.createElement('span');
+        b.className = 'badge ' + (kind || '');
+        b.textContent = text;
+        target.querySelector('.label').appendChild(b);
+    }
+
+    function ensureToolCard(callId, name) {
+        let t = tools.get(callId);
+        if (t) return t;
+        if (toolsEl.querySelector('div[style]')) toolsEl.innerHTML = '';
+        const el = document.createElement('div');
+        el.className = 'tool-call';
+        el.innerHTML = `
+    <div class="name">${escapeHtml(name)}</div>
+    <div class="id">${escapeHtml(callId)}</div>
+    <div class="state pending">running…</div>
+  `;
+        toolsEl.appendChild(el);
+        toolsEl.scrollTop = toolsEl.scrollHeight;
+        t = {name, state: 'pending', el};
+        tools.set(callId, t);
+        return t;
+    }
+
+    function updateToolState(callId, state) {
+        const t = tools.get(callId);
+        if (!t) return;
+        t.state = state;
+        const stateEl = t.el.querySelector('.state');
+        stateEl.textContent = state;
+        stateEl.className = 'state ' + (
+            state === 'SUCCESS' ? 'success' :
+                state === 'ERROR' || state === 'FAILED' ? 'error' : 'pending'
+        );
+    }
+
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    async function sendNormal(text) {
+        setStatus('请求中…', 'var(--accent)');
+        const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {'content-type': 'application/json'},
+            body: JSON.stringify({message: text}),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        currentAgentMsgEl = addMsg('agent', data.reply || '(空回复)');
+        if (data.awaitingApproval) {
+            appendBadge('agent', 'HITL', 'warn');
+            showHitlBanner(data.pendingTools || []);
+        } else if (data.reason && data.reason !== 'NORMAL') {
+            appendBadge('agent', data.reason, '');
+        }
+        setStatus('就绪');
+    }
+
+    let pendingToolsForBanner = [];
+
+    async function sendStream(text) {
+        setStatus('SSE 连接中…', 'var(--accent)');
+        pendingToolsForBanner = [];
+        const res = await fetch('/api/chat/stream', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', accept: 'text/event-stream'},
+            body: JSON.stringify({message: text}),
+        });
+        if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+
+        currentAgentMsgEl = addMsg('agent', '');
+        setStatus('streaming…', 'var(--accent)');
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buf = '';
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, {stream: true});
+            let idx;
+            while ((idx = buf.indexOf('\n\n')) >= 0) {
+                const frame = buf.slice(0, idx);
+                buf = buf.slice(idx + 2);
+                handleSseFrame(frame);
+            }
+        }
+        if (pendingToolsForBanner.length) {
+            appendBadge('agent', 'HITL', 'warn');
+            showHitlBanner(pendingToolsForBanner);
+            pendingToolsForBanner = [];
+        }
+        setStatus('就绪');
+    }
+
+    async function sendConfirmStream(confirmed) {
+        setStatus('SSE 连接中…', 'var(--accent)');
+        pendingToolsForBanner = [];
+        const res = await fetch('/api/chat/stream', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', accept: 'text/event-stream'},
+            body: JSON.stringify({message: confirmed ? '[confirm]' : '[deny]', confirm: confirmed}),
+        });
+        if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+
+        currentAgentMsgEl = addMsg('agent', '');
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buf = '';
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, {stream: true});
+            let idx;
+            while ((idx = buf.indexOf('\n\n')) >= 0) {
+                const frame = buf.slice(0, idx);
+                buf = buf.slice(idx + 2);
+                handleSseFrame(frame);
+            }
+        }
+        if (pendingToolsForBanner.length) {
+            appendBadge('agent', 'HITL', 'warn');
+            showHitlBanner(pendingToolsForBanner);
+            pendingToolsForBanner = [];
+        }
+        setStatus('就绪');
+    }
+
+    async function sendConfirmNormal(confirmed) {
+        setStatus('请求中…', 'var(--accent)');
+        const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: {'content-type': 'application/json'},
+            body: JSON.stringify({message: confirmed ? '[confirm]' : '[deny]', confirm: confirmed}),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        currentAgentMsgEl = addMsg('agent', data.reply || '(空回复)');
+        if (data.awaitingApproval) {
+            appendBadge('agent', 'HITL', 'warn');
+            showHitlBanner(data.pendingTools || []);
+        }
+        setStatus('就绪');
+    }
+
+    async function sendConfirm(confirmed, bannerEl) {
+        if (pending) return;
+        if (bannerEl) {
+            bannerEl.querySelectorAll('button').forEach(b => (b.disabled = true));
+        }
+        addMsg('user', confirmed ? '✓ 同意' : '✗ 拒绝');
+        pending = true;
+        sendBtn.disabled = true;
+        try {
+            if (streamModeEl.checked) await sendConfirmStream(confirmed);
+            else await sendConfirmNormal(confirmed);
+        } catch (e) {
+            addMsg('system', '✖ ' + (e.message || e));
+            setStatus('错误', 'var(--warn)');
+        } finally {
+            pending = false;
+            sendBtn.disabled = false;
+            currentAgentMsgEl = null;
+        }
+    }
+
+    function handleSseFrame(frame) {
+        const lines = frame.split('\n');
+        let event = 'message';
+        const dataLines = [];
+        for (const line of lines) {
+            if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataLines.push(line.slice(5).replace(/^ /, ''));
+        }
+        const data = dataLines.join('\n');
+        if (!data && event === 'message') return;
+
+        if (event === 'delta') {
+            appendDelta(data);
+            return;
+        }
+        if (event === 'tool') {
+            try {
+                const o = JSON.parse(data);
+                ensureToolCard(o.callId, o.toolName);
+            } catch (e) {
+                console.warn('bad tool frame', data);
+            }
+            return;
+        }
+        if (event === 'tool_result') {
+            try {
+                const o = JSON.parse(data);
+                updateToolState(o.callId, o.state);
+            } catch (e) {
+                console.warn('bad tool_result frame', data);
+            }
+            return;
+        }
+        if (event === 'require_confirm') {
+            try {
+                const o = JSON.parse(data);
+                pendingToolsForBanner = Array.isArray(o.toolCalls) ? o.toolCalls : [];
+            } catch (e) {
+                console.warn('bad require_confirm frame', data);
+            }
+            return;
+        }
+        if (event === 'done') {
+            setStatus('完成', 'var(--ok)');
+            return;
+        }
+    }
+
+    async function send() {
+        if (pending) return;
+        const text = inputEl.value.trim();
+        if (!text) return;
+        inputEl.value = '';
+        addMsg('user', text);
+        pending = true;
+        sendBtn.disabled = true;
+        try {
+            if (streamModeEl.checked) await sendStream(text);
+            else await sendNormal(text);
+        } catch (e) {
+            addMsg('system', '✖ ' + (e.message || e));
+            setStatus('错误', 'var(--warn)');
+        } finally {
+            pending = false;
+            sendBtn.disabled = false;
+            currentAgentMsgEl = null;
+        }
+    }
+
+    sendBtn.addEventListener('click', send);
+    inputEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            send();
+        }
+    });
+    clearBtn.addEventListener('click', () => {
+        chatEl.innerHTML = '';
+        toolsEl.innerHTML = '<div style="color:var(--muted)">还没有工具调用</div>';
+        tools.clear();
+        addMsg('system', '— UI 已清空（后端 agent 上下文未重置）—');
+    });
+    document.querySelectorAll('.quick button').forEach(b => {
+        b.addEventListener('click', () => {
+            inputEl.value = b.dataset.q;
+            inputEl.focus();
+        });
+    });
+
+    addMsg('system', '准备就绪。Enter 发送 · Shift+Enter 换行 · 右侧实时显示工具调用');
+</script>
+</body>
+</html>

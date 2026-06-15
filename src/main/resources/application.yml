@@ -1,0 +1,50 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: flight-agent
+  main:
+    web-application-type: reactive
+  datasource:
+    url: jdbc:h2:file:${user.home}/.agentscope-flight-agent/db;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+flight-agent:
+  # 模型供应商：dashscope（默认）/ volcengine / openai
+  provider: ${FLIGHT_AGENT_PROVIDER:volcengine}
+  # 优先取该值，否则按 provider 回退到对应环境变量
+  # dashscope -> DASHSCOPE_API_KEY
+  # volcengine -> VOLC_ARK_API_KEY 或 ARK_API_KEY
+  # openai     -> OPENAI_API_KEY
+  api-key: ${FLIGHT_AGENT_API_KEY:ark-a64bab78-fdd8-4f59-be5b}
+  # 自定义 endpoint（OpenAI 兼容协议必填；火山方舟默认 https://ark.cn-beijing.volces.com/api/v3）
+  base-url: ${FLIGHT_AGENT_BASE_URL:https://ark.cn-beijing.volces.com/api/coding/v3}
+  # 模型名 / 推理接入点 ID
+  # dashscope 示例: qwen-max
+  # volcengine 示例: doubao-seed-1-6-250615 或 ep-20250xxxx-xxxxx
+  model-name: ${FLIGHT_AGENT_MODEL:ark-code-latest}
+  stream: true
+  enable-thinking: false
+  require-booking-approval: true   # 关闭后 book_ticket 不再需要 HITL
+  validator:
+    max-price: 50000               # 单笔票价上限，超出走人工
+
+logging:
+  level:
+    io.agentscope: INFO
+    io.agentscope.examples.flight: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
