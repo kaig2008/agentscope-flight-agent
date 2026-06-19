@@ -10,7 +10,6 @@
 package io.agentscope.examples.flight.middleware;
 
 import io.agentscope.core.agent.Agent;
-import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.message.ToolUseBlock;
 import io.agentscope.core.middleware.ActingInput;
@@ -37,7 +36,6 @@ public class AuditMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onActing(Agent agent,
-                                     RuntimeContext ctx,
                                      ActingInput input,
                                      Function<ActingInput, Flux<AgentEvent>> next) {
         for (ToolUseBlock call : input.toolCalls()) {

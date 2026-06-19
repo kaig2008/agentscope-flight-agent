@@ -9,7 +9,7 @@
  */
 package io.agentscope.examples.flight.config;
 
-import io.agentscope.core.ReActAgent;
+import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.core.formatter.dashscope.DashScopeChatFormatter;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.model.ChatModelBase;
@@ -28,7 +28,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 /**
- * Agent 装配中心：构建 {@link Toolkit} 与 {@link ReActAgent} Bean。
+ * Agent 装配中心：构建 {@link Toolkit} 与 {@link HarnessAgent} Bean。
  *
  * <ul>
  *   <li>按 {@code flight-agent.provider} 选择模型供应商：
@@ -69,13 +69,13 @@ public class FlightAgentConfig {
     }
 
     @Bean
-    public ReActAgent flightAgent(Toolkit flightToolkit,
-                                  FlightAgentProperties props,
-                                  List<MiddlewareBase> middlewares) {
+    public HarnessAgent flightAgent(Toolkit flightToolkit,
+                                    FlightAgentProperties props,
+                                    List<MiddlewareBase> middlewares) {
         ChatModelBase model = buildModel(props);
 
-        ReActAgent.Builder builder =
-                ReActAgent.builder()
+        HarnessAgent.Builder builder =
+                HarnessAgent.builder()
                         .name("FlightAgent")
                         .sysPrompt(SYSTEM_PROMPT)
                         .model(model)

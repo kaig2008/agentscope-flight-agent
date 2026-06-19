@@ -10,7 +10,7 @@
 
 **值得改的：**
 - **`pendingAsk` 是 `AtomicReference<List<...>>`，单进程单会话**：注释里也承认了。这是 demo 级容忍，不是模板级容忍——多 tab、多用户立刻互踩。生产化必须按 `sessionId` 分桶（`ConcurrentHashMap<String, List<ToolUseBlock>>`）。
-- **没有 sessionId 概念**：整个 controller 假设"一个浏览器=一个 agent 进程"。`ReActAgent` 是单例 Bean，意味着所有用户共享同一份 memory——这点必须在 README 里红字写出来。
+- **没有 sessionId 概念**：整个 controller 假设"一个浏览器=一个 agent 进程"。`HarnessAgent` 是单例 Bean，意味着所有用户共享同一份 memory——这点必须在 README 里红字写出来。
 - **System prompt 写死在 `FlightAgentConfig.java` 里**：调 prompt 要重新编译。生产化建议挪到 `application.yml` 或 `classpath:/prompts/system.md`。
 - **API Key 写进了 `application.yml` 默认值**（看着像真 key）：`ark-a64bab78-...` 这种值不该进 git，哪怕是 demo。改成 `${FLIGHT_AGENT_API_KEY:}` 留空即可。
 
@@ -30,7 +30,7 @@
 
 **比较难扩的（也是模板要回答的问题）：**
 - **多用户/多会话**：上面说了，需要 `sessionId` 改造。模板应当直接给出这个改造的占位代码（一段 `Map<String, AgentSession>`），而不是把这个坑留给使用者。
-- **持久化 memory**：现在 ReActAgent 的 memory 是进程内的，重启即丢。机票场景里"用户上次选了什么航班"消失会很尴尬。需要一个 `Memory` 实现的接入点示例。
+- **持久化 memory**：现在 HarnessAgent 的 memory 是进程内的，重启即丢。机票场景里"用户上次选了什么航班"消失会很尴尬。需要一个 `Memory` 实现的接入点示例。
 - **Observability**：`AuditMiddleware` 是好开头，但 metrics（tool 调用耗时分布、token 消耗、HITL 通过率）、tracing（一次对话跨多次 LLM/tool 的因果链）目前都没有。模板应当至少示范一个 Micrometer counter。
 - **错误兜底**：tool 抛异常、模型超时、SSE 客户端断开，目前的反应是"日志一行 + 500"。生产场景要有重试策略和优雅降级。
 

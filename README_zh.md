@@ -3,7 +3,7 @@
 基于 AgentScope Java 的机票预订Agent（Spring Boot WebFlux）
 
 采用**混合架构**：
- - ReActAgent 负责对话/路由/参数抽取
+ - HarnessAgent 负责对话/路由/参数抽取
  - Repo / Service / Validator / Formatter 层负责业务规则与持久化
 
 ## 功能
@@ -175,14 +175,14 @@ flight-agent:
 
 ## 架构分层
 
-混合架构：ReAct 负责"理解 + 决策"，传统层负责"规则 + 落库"。
+混合架构：HarnessAgent 负责"理解 + 决策"，传统层负责"规则 + 落库"。
 
 ```
 HTTP (FlightChatController)
         │
         ▼
 ┌──────────────────┐  AuditMiddleware (onActing 钩子)
-│   ReActAgent     │ ─── Permission Engine (book/cancel 需 ASK)
+│   HarnessAgent     │ ─── Permission Engine (book/cancel 需 ASK)
 └─────┬────────────┘
       │ 调用 @Tool
       ▼
@@ -204,7 +204,7 @@ Validator Service Formatter
 | 层 | 职责 | 关键类 |
 |---|---|---|
 | Controller | HTTP / SSE 适配 | `web/FlightChatController` |
-| Agent | 对话路由、参数抽取、工具编排 | `config/FlightAgentConfig`（`ReActAgent` Bean） |
+| Agent | 对话路由、参数抽取、工具编排 | `config/FlightAgentConfig`（`HarnessAgent` Bean） |
 | Middleware | 跨切面：审计、限流、tracing | `middleware/AuditMiddleware` |
 | Tool | LLM 可见的能力边界（`@Tool`） | `tools/FlightTools` |
 | Validator | 业务规则（价格上限、航线黑名单、证件号格式） | `validator/BookingValidator` |
@@ -239,7 +239,7 @@ Validator Service Formatter
 
 ## 已知局限
 
-- **单进程单会话**：`FlightChatController#pendingAsk` 与 `ReActAgent` Bean 都是进程级单例，多浏览器/多用户会互踩。生产化需按 `sessionId` 分桶 HITL pending 列表，并把 Agent 改成 prototype scope 或 session 维度托管。
+- **单进程单会话**：`FlightChatController#pendingAsk` 与 `HarnessAgent` Bean 都是进程级单例，多浏览器/多用户会互踩。生产化需按 `sessionId` 分桶 HITL pending 列表，并把 Agent 改成 prototype scope 或 session 维度托管。
 - **Agent memory 进程内**：重启即丢，需要持久化时引入 `agentscope-extensions-session-mysql` 或自定义 `Memory` 实现。
 - **System prompt 写死在 Java 中**：调 prompt 要重新编译，建议外置到 `classpath:/prompts/system.md`。
 
@@ -252,7 +252,7 @@ flight-agent/
     ├── java/io/agentscope/examples/flight/
     │   ├── FlightAgentApp.java                  # Spring Boot 入口
     │   ├── config/
-    │   │   ├── FlightAgentConfig.java           # ReActAgent / Toolkit / Permission / Middleware 装配
+    │   │   ├── FlightAgentConfig.java           # HarnessAgent / Toolkit / Permission / Middleware 装配
     │   │   └── FlightAgentProperties.java       # flight-agent.* 配置
     │   ├── domain/
     │   │   ├── FlightOffer.java                 # 搜索结果 POJO

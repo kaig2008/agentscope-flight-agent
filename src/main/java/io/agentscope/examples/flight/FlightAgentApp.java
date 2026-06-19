@@ -15,7 +15,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * 机票预订 Agent 的 Spring Boot 启动类。
  *
- * <p>采用混合架构：ReActAgent 负责对话编排与工具调用</p>
+ * <p>采用混合架构：HarnessAgent 负责对话编排与工具调用</p>
  * <p>传统的 Repo / Service / Validator / Formatter 层负责持久化与业务规则</p>
  *
  */

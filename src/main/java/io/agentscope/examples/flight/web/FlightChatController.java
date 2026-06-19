@@ -9,7 +9,7 @@
  */
 package io.agentscope.examples.flight.web;
 
-import io.agentscope.core.ReActAgent;
+import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.core.event.AgentEndEvent;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.event.ConfirmResult;
@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Agent 的 HTTP 入口：
@@ -56,10 +57,10 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api")
 public class FlightChatController {
 
-    private final ReActAgent agent;
+    private final HarnessAgent agent;
     private final AtomicReference<List<ToolUseBlock>> pendingAsk = new AtomicReference<>(List.of());
 
-    public FlightChatController(ReActAgent agent) {
+    public FlightChatController(HarnessAgent agent) {
         this.agent = agent;
     }
 
@@ -70,6 +71,7 @@ public class FlightChatController {
         List<ToolUseBlock> seenAsk = new ArrayList<>();
 
         return agent.streamEvents(input)
+                .subscribeOn(Schedulers.boundedElastic())
                 .doOnNext(
                         ev -> {
                             if (ev instanceof TextBlockDeltaEvent t) {
@@ -108,6 +110,7 @@ public class FlightChatController {
         List<ToolUseBlock> seen = new ArrayList<>();
 
         return agent.streamEvents(input)
+                .subscribeOn(Schedulers.boundedElastic())
                 .doOnNext(
                         event -> {
                             if (event instanceof RequireUserConfirmEvent e) {

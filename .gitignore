@@ -141,3 +141,4 @@ pnpm-debug.log*
 *.local
 
 .idea/
+.agentscope/
